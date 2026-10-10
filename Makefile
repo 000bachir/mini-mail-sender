@@ -56,14 +56,11 @@ test-database :
 
 test_google_sheet : 
 	PYTHONPATH=. $(PYTHON) -m pytest app/GoogleConnection/test_google_sheet.py
+test_sheet_func:
+	PYTHONPATH=. $(PYTHON) -m pytest app/Emails_Functionality/test_sheet_functionalities.py
 
 
-
-
-
-
-
-# ========================
+	# ========================
 # Cleanup
 # ========================
 
@@ -83,3 +80,7 @@ format:
 
 lint:
 	$(PYTHON) -m ruff .
+
+# just to experiment : 
+func : 
+	python -m app.Emails_Functionality.functionalities

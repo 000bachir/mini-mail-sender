@@ -3,10 +3,9 @@ import datetime
 from datetime import datetime
 import logging
 from pathlib import Path
-from re import sub
 from configuration.config import loading_env_variables
 import yagmail
-from typing import Any, Dict, Never, Optional, List, Union
+from typing import  Dict, Optional, List, Union
 from enum import Enum
 from dataclasses import asdict, dataclass
 from app.supabase.supabaseClient import DatabaseOperation

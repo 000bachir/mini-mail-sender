@@ -3,7 +3,7 @@ import logging
 
 
 class EmailManager:
-    def __init__(self, enable_loggin_info: bool = True) -> None:
+    def __init__(self ) -> None:
         pass
 
     @staticmethod
