@@ -1,4 +1,16 @@
 # ========================
+# venv activation
+# ========================
+
+.PHONY: venv activate
+
+venv:
+	python3 -m venv .venv
+
+activate:
+	. .venv/bin/activate
+
+# ========================
 # Variables
 # ========================
 
@@ -84,3 +96,15 @@ lint:
 # just to experiment : 
 func : 
 	python -m app.Emails_Functionality.functionalities
+job : 
+	python -m app.JobMatching.job_matching_logic
+job_test : 
+	python -m app.JobMatching.test
+test_two : 
+	python -m app.JobMatching.test_semantic
+
+
+
+# main entry point : 
+main:
+	python -m app.src.main

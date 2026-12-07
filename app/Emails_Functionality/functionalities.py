@@ -15,8 +15,9 @@ COLUMN_MAP = {
     "category": "category",
     "language": "language",
     "source": "source",
+    "country" : "country",
+    "job title" : "job title",
     "notes": "notes",
-    "country" : "country"
 }
 
 CREDENTIALS_FILE = "app/Credentials/Credentials.json"
@@ -316,3 +317,28 @@ class SheetFunctionalities :
                     emails_based_on_countries.append(str(row_email).strip())
         self.logger.info(f"Found {len(emails_based_on_countries)} emails for the category {country}")
         return emails_based_on_countries
+
+    def grab_emails_by_job_titles(self , data_row , column_map , job_title)-> List[str] : 
+        email_index = None 
+        job_title_index = None 
+        for index , field in column_map.items() : 
+            if field == "email" : 
+                email_index = index
+            elif field == "job title" : 
+                job_title_index = index
+        if email_index is None : 
+            self.logger.warning("Email column not found -- CHECK HEADERS/COLUMN_MAP")
+            return []
+        if job_title_index is None : 
+            self.logger.warning("Job title column not found -- CHECK HEADERS/COLUMN_MAP")
+            return []
+        emails_based_on_job_titles = []
+        for row in data_row : 
+            if(email_index < len(row) and job_title_index < len(row)) : 
+                row_email = row[email_index]
+                row_source = row[job_title_index]
+                if(row_email and row_source and str(row_source).strip().lower()== job_title.strip().lower()):
+                    emails_based_on_job_titles.append(str(row_email).strip())
+        self.logger.info(f"Found {len(emails_based_on_job_titles)} emails for the category {job_title}")
+        return  emails_based_on_job_titles
+

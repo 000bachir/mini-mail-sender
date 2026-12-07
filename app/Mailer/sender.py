@@ -3,12 +3,13 @@ import datetime
 from datetime import datetime
 import logging
 from pathlib import Path
+from re import A
 from configuration.config import loading_env_variables
 import yagmail
 from typing import  Dict, Optional, List, Union
 from enum import Enum
 from dataclasses import asdict, dataclass
-from app.supabase.supabaseClient import DatabaseOperation
+# from app.supabase.supabaseClient import DatabaseOperation
 from queue import Queue
 from utils.valid_email_check import EmailManager
 from utils.normalize_recipients import normalize_recipients
@@ -22,7 +23,8 @@ email = loading_env_variables("EMAIL")
 app_password = loading_env_variables("GMAIL_APP_PASSWORD")
 
 # TODO : ADD STRING PATH FOR THE RESUME TO BE SENT
-attachement = "../assets/global english.pdf"
+BASE_DIR = Path(__file__).resolve().parent
+ATTACHEMENT = (BASE_DIR / "../src/templates/assets/Cv_.pdf").resolve()
 
 
 class EmailStatus(Enum):
@@ -59,7 +61,7 @@ class EMAIL:
     max_retries: int = 4
     error_message: Optional[str] = None
     email_id: Optional[str] = None
-    attachments: Optional[str] = None
+    attachments: Optional[List[str]] = None
 
     def to_dict(self) -> Dict:
         # convert for dict for json serialization
@@ -107,18 +109,7 @@ class EmailSender:
             )
             raise
 
-    def load_emails_from_database(self):
-        db_operations = DatabaseOperation()
-        try:
-            loading_email_from_supabse = db_operations.fetch_all_emails()
-            if not loading_email_from_supabse:
-                self.logger.warning("couldn't load emails form the database\n")
-                return []
-            return loading_email_from_supabse
-        except Exception as e:
-            self.logger.error(f"Databse load failed : {e}\n")
-            raise RuntimeError(f"failed to load from the database {e}") from e
-
+    
     def validate_email_structure(self, email: EMAIL) -> bool:
         try:
             if not isinstance(email, EMAIL):
@@ -141,6 +132,8 @@ class EmailSender:
                             "no attachement has been added by the user\n"
                         )
                         return False
+                    elif not ATTACHEMENT.is_file() : 
+                        raise FileNotFoundError(f"No resume found {ATTACHEMENT}")
                     else:
                         self.logger.info("found email attachement\n")
             return True
@@ -193,7 +186,7 @@ class EmailSender:
                     to=recipient_list,
                     subject=email.subject,
                     contents=email.body,
-                    attachments=email.attachments if email.attachments else None,
+                    attachments=email.attachments if email.attachments else ATTACHEMENT,
                     cc=email.cc,
                     bcc=email.bcc,
                 )

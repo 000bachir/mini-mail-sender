@@ -15,3 +15,5 @@ wheels/
 # Credentials
 app/Credentials/
 app/Credentials.json
+
+archive/

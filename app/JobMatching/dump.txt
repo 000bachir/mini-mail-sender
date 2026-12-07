@@ -1,0 +1,69 @@
+"""
+def grab_emails_by_country(data_row , column_map , country)-> List[str] : 
+        email_index = None 
+        country_index = None 
+        for index , field in column_map.items() : 
+            if field == "email" : 
+                email_index = index
+            elif field == "country" : 
+                country_index = index
+        if email_index is None : 
+            pprint("Email column not found -- CHECK HEADERS/COLUMN_MAP")
+            return []
+        if country_index is None : 
+            pprint("Country column not found -- CHECK HEADERS/COLUMN_MAP")
+            return []
+        emails_based_on_countries = []
+        for row in data_row : 
+            if(email_index < len(row) and country_index < len(row)) : 
+                row_email = row[email_index]
+                row_source = row[country_index]
+                if(row_email and row_source and str(row_source).strip().lower()== country.strip().lower()):
+                    emails_based_on_countries.append(str(row_email).strip())
+        pprint(f"Found {len(emails_based_on_countries)} emails for the category {country}")
+        return emails_based_on_countries
+
+def grab_emails_by_job_titles(data_row , column_map , job_title)-> List[str] : 
+        email_index = None 
+        job_title_index = None 
+        for index , field in column_map.items() : 
+            if field == "email" : 
+                email_index = index
+            elif field == "job title" : 
+                job_title_index = index
+        if email_index is None : 
+            pprint("Email column not found -- CHECK HEADERS/COLUMN_MAP")
+            return []
+        if job_title_index is None : 
+            pprint("Job title column not found -- CHECK HEADERS/COLUMN_MAP")
+            return []
+        emails_based_on_job_titles = []
+        for row in data_row : 
+            if(email_index < len(row) and job_title_index < len(row)) : 
+                row_email = row[email_index]
+                row_source = row[job_title_index]
+                if(row_email and row_source and str(row_source).strip().lower()== job_title.strip().lower()):
+                    emails_based_on_job_titles.append(str(row_email).strip())
+        pprint(f"Found {len(emails_based_on_job_titles)} emails for the category {job_title}")
+        return  emails_based_on_job_titles
+
+
+
+"""
+model_used = "all-MiniLM-L6-v2"
+device_cpu = "cpu"
+model = SentenceTransformer(model_used , device=device_cpu)
+huggin_face_access_token = loading_env_variables("HUGGIN_FACE_ACCESS_TOKEN")
+print(f"token : {huggin_face_access_token}")
+sentences = [
+ "I love programming in Python",
+ "Python is my favorite programming language",
+ "I enjoy playing football"
+]
+
+embedding = model.encode(sentences , convert_to_tensor=True)
+similarity = util.cos_sim(embedding , embedding)
+print(similarity)
+
+
+

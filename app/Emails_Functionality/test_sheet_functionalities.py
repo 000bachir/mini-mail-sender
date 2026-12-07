@@ -312,3 +312,30 @@ def test_pipeline_header_row_to_filtered_emails(sf):
     assert sf.grab_emails_by_language(data_rows, column_map, "EN") == ["b@x.com"]
     assert sf.grab_emails_by_country(data_rows, column_map, "DZ") == ["a@x.com", "c@x.com"]
     assert sf.grab_emails_by_source(data_rows, column_map, "web") == []   # no source column
+
+
+
+# --------------------------------------------------------------------------
+# job titles test 
+# --------------------------------------------------------------------------
+JOB_ROWS = [
+    ["a@x.com", "Software Engineer"],
+    ["b@x.com", "Engineer"],
+    ["c@x.com", "  software engineer  "],
+    ["d@x.com", "Senior Software Engineer"],
+    ["e@x.com", "Software Engineering Manager"],
+]
+
+
+JOB_MAP = {0 : "email" , 1 : "job_title"}
+
+def test_job_multi_word_match_is_case_sensitive(sf) : 
+    result = sf.grab_emails_by_job_titles(JOB_ROWS , JOB_MAP , "SOFTWARE ENGINNER")
+    assert result == ["a@x.com" , "c@x.com"]
+
+def test_job_title_match_is_exact_not_substring(sf):
+    """'Engineer' must not pull in 'Software Engineer' / 'Senior Software Engineer'."""
+    assert sf.grab_emails_by_job_titles(JOB_ROWS, JOB_MAP, "Engineer") == ["b@x.com"]
+
+
+

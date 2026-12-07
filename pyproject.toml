@@ -1,3 +1,5 @@
+
+
 [project]
 name = "email-sender"
 version = "0.1.0"
@@ -14,6 +16,18 @@ dependencies = [
     "pytest>=8.4.2",
     "python-dotenv>=1.1.1",
     "python-magic>=0.4.27",
+    "sentence-transformers>=6.3.0",
     "supabase>=2.18.1",
+    "tabulate>=0.10.0",
     "yagmail>=0.15.293",
 ]
+
+# Use CPU-only PyTorch
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
