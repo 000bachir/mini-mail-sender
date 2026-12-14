@@ -206,6 +206,58 @@ def get_emails_with_category(data_rows , column_map )-> List[tuple] :
 
     print(f"Total emails found : {len(emails)}")
     return emails
+
+def get_emails_with_country(data_rows , column_map)-> List[tuple] : 
+    email_index = None 
+    country_index = None 
+    for index , field in column_map.items() : 
+        if field =="email": 
+            email_index = index 
+        elif field == "country" : 
+            country_index = index
+    if email_index is None or country_index is None :
+        pprint("No email with country has been found")
+        return []
+
+    emails = []
+    for row in data_rows : 
+        if email_index < len(row) and country_index < len(row) : 
+            email = str(row[email_index]).strip()
+            row_category = str(row[country_index]).strip()
+            if email and row_category.lower() : 
+                emails.append((email , row_category))
+    print(f"Total emails found : {len(emails)}")
+    return emails
+
+def get_emails_with_country_category(data_rows , column_map)-> List[tuple] : 
+    email_index = None 
+    country_index = None 
+    category_index = None
+    for index , field in column_map.items() : 
+        if field =="email": 
+            email_index = index 
+        elif field == "country" : 
+            country_index = index
+        elif field == "category":
+            category_index = index
+    if email_index is None or country_index is None or category_index is None :
+        pprint("No email with country or category found")
+        return []
+    emails_list = []
+    for row in data_rows : 
+        if email_index < len(row) and country_index < len(row) : 
+            email = str(row[email_index]).strip()
+            row_category = str(row[country_index]).strip()
+            row_country = str(row[category_index])
+            if email and row_category.lower() : 
+                emails_list.append((email , row_category , row_country))
+    print(f"Total emails found : {len(emails_list)}")
+    return emails_list
+
+       
+
+
+
 def main() : 
     try :
         # connect to google drive 
@@ -232,7 +284,8 @@ def main() :
         data_rows = rows[1:]
         # extracting the emails 
         emails = get_emails_with_category(data_rows , column_map)
-
+        emails_country = get_emails_with_country(data_rows , column_map)
+        emails_category_country = get_emails_with_country_category(data_rows , column_map)
         # print the emails : 
         print("\n========== Email List ==========")
         if emails:
@@ -249,7 +302,42 @@ def main() :
                     headers=["#", "Email", "Category"],
                     tablefmt="rounded_outline",  # Other options: "grid", "github", "simple"
                 )
+            )  
+                # print the emails with country : 
+        print("\n========== Email List with country ==========")
+        if emails_country:
+            sorted_emails = sorted(emails_country,
+                key=lambda item : (item[1].lower() , item[0].lower())
+            )
+            table_data = [
+                (index, email, country)
+                for index, (email, country) in enumerate(sorted_emails, start=1)
+            ]
+            print(
+                tabulate(
+                    table_data,
+                    headers=["#", "Email", "Country"],
+                    tablefmt="rounded_outline",  # Other options: "grid", "github", "simple"
+                )
             )    
+                        # print both (category country) : 
+        print("\n========== Email List with country and category ==========")
+        if emails_category_country:
+            sorted_emails_list = sorted(emails_category_country,
+                key=lambda item : (item[2].lower() , item[1].lower() , item[0].lower())
+            )
+            table_data = [
+                (index, email, country , category)
+                for index, (email, country , category) in enumerate(sorted_emails_list, start=1)
+            ]
+            print(
+                tabulate(
+                    table_data,
+                    headers=["#", "Email", "Country" , "Category"],
+                    tablefmt="rounded_outline",  # Other options: "grid", "github", "simple"
+                )
+            )    
+ 
     except Exception as e:
         print(f"An error occurred: {e}")
 if __name__ == "__main__":

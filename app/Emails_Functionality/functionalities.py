@@ -312,8 +312,8 @@ class SheetFunctionalities :
         for row in data_row : 
             if(email_index < len(row) and country_index < len(row)) : 
                 row_email = row[email_index]
-                row_source = row[country_index]
-                if(row_email and row_source and str(row_source).strip().lower()== country.strip().lower()):
+                row_country = row[country_index]
+                if(row_email and row_country and str(row_country).strip().lower()== country.strip().lower()):
                     emails_based_on_countries.append(str(row_email).strip())
         self.logger.info(f"Found {len(emails_based_on_countries)} emails for the category {country}")
         return emails_based_on_countries
@@ -336,9 +336,105 @@ class SheetFunctionalities :
         for row in data_row : 
             if(email_index < len(row) and job_title_index < len(row)) : 
                 row_email = row[email_index]
-                row_source = row[job_title_index]
-                if(row_email and row_source and str(row_source).strip().lower()== job_title.strip().lower()):
+                row_title = row[job_title_index]
+                if(row_email and row_title and str(row_title).strip().casefold()== job_title.strip().casefold()):
                     emails_based_on_job_titles.append(str(row_email).strip())
         self.logger.info(f"Found {len(emails_based_on_job_titles)} emails for the category {job_title}")
         return  emails_based_on_job_titles
+    
+
+    def grab_emails_by_category_and_country(
+        self, data_row, column_map, *, country, category
+    ) -> List[tuple]:
+
+        # Create an empty dictionary.
+        # We will use it to remember where each column is located.
+        indexes = {}
+
+        # Look at every column in our column map.
+        # "index" tells us the column number.
+        # "field" tells us what the column contains (email, country, category).
+        for index, field in column_map.items():
+
+            # We only care about these three columns.
+            if field in ("email", "country", "category"):
+
+                # Save the column name and its position.
+                # Example: indexes["email"] = 0
+                indexes[field] = index
+
+        # Check if we found all three columns.
+        for field in ("email", "country", "category"):
+
+            # If a column is missing, we cannot do our job.
+            if field not in indexes:
+
+                # Write a warning to tell us what went wrong.
+                self.logger.warning(
+                    f"{field.capitalize()} COLUMN NOT FOUND -- "
+                    "check the header or column name"
+                )
+
+                # Stop the function and return an empty list.
+                return []
+
+        # Remove unnecessary spaces and make everything lowercase.
+        # This allows "FRANCE", "France" and " france " to match.
+        wanted_country = country.strip().casefold()
+        wanted_category = category.strip().casefold()
+
+        # Find the position of the last column we need.
+        # We use this to check whether each row has enough columns.
+        last_needed = max(indexes.values())
+
+        # Create an empty list where we will store matching emails.
+        results = []
+
+        # Look at each row, one by one.
+        for row in data_row:
+
+            # Check if this row contains all the columns we need.
+            # If it doesn't, skip this row and move to the next one.
+            if last_needed >= len(row):
+                continue
+
+            # Get the email, country and category from this row.
+            # We use indexes to know exactly where to look.
+            row_email = row[indexes["email"]]
+            country_row = row[indexes["country"]]
+            category_row = row[indexes["category"]]
+
+            # Check if any of these values is missing or empty.
+            # If something is missing, skip this row.
+            if not all((row_email, country_row, category_row)):
+                continue
+
+            # Convert the values into text and remove extra spaces.
+            email = str(row_email).strip()
+            country_value = str(country_row).strip()
+            category_value = str(category_row).strip()
+
+            # Check three things:
+            # 1. The email must not be empty.
+            # 2. The country must match the country we are looking for.
+            # 3. The category must match the category we are looking for.
+            if (
+                email
+                and country_value.casefold() == wanted_country
+                and category_value.casefold() == wanted_category
+            ):
+
+                # If everything matches, save the information.
+                # We save it as a tuple containing email, country and category.
+                results.append((email, country_value, category_value))
+
+        # Tell us how many matching emails we found.
+        self.logger.info(
+            f"Found {len(results)} emails for category "
+            f"'{category}' and country '{country}'"
+        )
+
+        # Give back the list containing all matching results.
+        return results
+
 

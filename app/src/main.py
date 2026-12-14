@@ -17,7 +17,6 @@ Examples
                                                     # LIVE test, but every mail goes to YOU
   python main.py --send --category vip              # real send (asks you to type YES)
 """
-
 # --- MODULE IMPORTS  ------------------------------
 
 from __future__ import annotations

@@ -24,7 +24,7 @@ app_password = loading_env_variables("GMAIL_APP_PASSWORD")
 
 # TODO : ADD STRING PATH FOR THE RESUME TO BE SENT
 BASE_DIR = Path(__file__).resolve().parent
-ATTACHEMENT = (BASE_DIR / "../src/templates/assets/Cv_.pdf").resolve()
+ATTACHEMENT = (BASE_DIR / "../templates/assets/Cv_.pdf").resolve()
 
 
 class EmailStatus(Enum):

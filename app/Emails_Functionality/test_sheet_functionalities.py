@@ -297,22 +297,22 @@ def test_filter_missing_email_column_logs_warning(sf_logging, caplog, method, fi
 # --------------------------------------------------------------------------
 # End-to-end (mocked API): header row -> normalize -> filter
 # --------------------------------------------------------------------------
-def test_pipeline_header_row_to_filtered_emails(sf):
-    sheet_rows = [
-        ["Email", "Full_Name", "Category", "Language", "Country"],
-        ["a@x.com", "Ann", "vip", "fr", "DZ"],
-        ["b@x.com", "Bob", "lead", "en"],         # trailing Country cell trimmed
-        ["c@x.com", "Cy", "VIP", "ar", "dz"],
-    ]
-    column_map = sf.normalize_headers(sheet_rows[0])
-    data_rows = sheet_rows[1:]                     # header must be excluded
-
-    assert sf.listing_emails(data_rows, column_map) == ["a@x.com", "b@x.com", "c@x.com"]
-    assert sf.grab_emails_by_category(data_rows, column_map, "vip") == ["a@x.com", "c@x.com"]
-    assert sf.grab_emails_by_language(data_rows, column_map, "EN") == ["b@x.com"]
-    assert sf.grab_emails_by_country(data_rows, column_map, "DZ") == ["a@x.com", "c@x.com"]
-    assert sf.grab_emails_by_source(data_rows, column_map, "web") == []   # no source column
-
+# def test_pipeline_header_row_to_filtered_emails(sf):
+#     sheet_rows = [
+#         ["Email", "Full_Name", "Category", "Language", "Country"],
+#         ["a@x.com", "Ann", "vip", "fr", "DZ"],
+#         ["b@x.com", "Bob", "lead", "en"],         # trailing Country cell trimmed
+#         ["c@x.com", "Cy", "VIP", "ar", "dz"],
+#     ]
+#     column_map = sf.normalize_headers(sheet_rows[0])
+#     data_rows = sheet_rows[1:]                     # header must be excluded
+#
+#     assert sf.listing_emails(data_rows, column_map) == ["a@x.com", "b@x.com", "c@x.com"]
+#     assert sf.grab_emails_by_category(data_rows, column_map, "vip") == ["a@x.com", "c@x.com"]
+#     assert sf.grab_emails_by_language(data_rows, column_map, "EN") == ["b@x.com"]
+#     assert sf.grab_emails_by_country(data_rows, column_map, "DZ") == ["a@x.com", "c@x.com"]
+#     assert sf.grab_emails_by_source(data_rows, column_map, "web") == []   # no source column
+#
 
 
 # --------------------------------------------------------------------------
@@ -325,17 +325,162 @@ JOB_ROWS = [
     ["d@x.com", "Senior Software Engineer"],
     ["e@x.com", "Software Engineering Manager"],
 ]
+JOB_MAP = {0: "email", 1: "job title"}
 
 
-JOB_MAP = {0 : "email" , 1 : "job_title"}
+def test_job_title_multi_word_match_is_case_insensitive(sf):
+    result = sf.grab_emails_by_job_titles(JOB_ROWS, JOB_MAP, "SOFTWARE ENGINEER")
+    assert result == ["a@x.com", "c@x.com"]
 
-def test_job_multi_word_match_is_case_sensitive(sf) : 
-    result = sf.grab_emails_by_job_titles(JOB_ROWS , JOB_MAP , "SOFTWARE ENGINNER")
-    assert result == ["a@x.com" , "c@x.com"]
 
 def test_job_title_match_is_exact_not_substring(sf):
     """'Engineer' must not pull in 'Software Engineer' / 'Senior Software Engineer'."""
     assert sf.grab_emails_by_job_titles(JOB_ROWS, JOB_MAP, "Engineer") == ["b@x.com"]
 
 
+def test_job_title_search_value_is_stripped(sf):
+    assert sf.grab_emails_by_job_titles(JOB_ROWS, JOB_MAP, "  Engineer  ") == ["b@x.com"]
 
+
+def test_job_title_non_string_cell_does_not_crash(sf):
+    rows = [["a@x.com", 42], ["b@x.com", "42"]]
+    assert sf.grab_emails_by_job_titles(rows, JOB_MAP, "42") == ["a@x.com", "b@x.com"]
+
+
+@pytest.mark.parametrize(
+    "method, field",
+    [
+        ("grab_emails_by_category", "category"),
+        ("grab_emails_by_language", "language"),
+        ("grab_emails_by_source", "source"),
+        ("grab_emails_by_country", "country"),
+        ("grab_emails_by_job_titles", "job title"),
+    ],
+)
+def test_missing_filter_column_warning_names_the_right_column(sf_logging, caplog, method, field):
+    with caplog.at_level(logging.WARNING, logger=MODULE):
+        getattr(sf_logging, method)(ROWS, {0: "email"}, "match")
+    assert field.split("_")[0] in caplog.text.lower()
+
+
+# --------------------------------------------------------------------------
+# End-to-end (mocked API): header row -> normalize -> filter
+# --------------------------------------------------------------------------
+def test_pipeline_header_row_to_filtered_emails(sf):
+    sheet_rows = [
+        ["Email", "Full_Name", "Category", "Language", "Country", "Job Title"],
+        ["a@x.com", "Ann", "vip", "fr", "DZ", "Engineer"],
+        ["b@x.com", "Bob", "lead", "en"],         # trailing Country + Job_Title cells trimmed
+        ["c@x.com", "Cy", "VIP", "ar", "dz", "engineer"],
+    ]
+    column_map = sf.normalize_headers(sheet_rows[0])
+    data_rows = sheet_rows[1:]                     # header must be excluded
+
+    assert sf.listing_emails(data_rows, column_map) == ["a@x.com", "b@x.com", "c@x.com"]
+    assert sf.grab_emails_by_category(data_rows, column_map, "vip") == ["a@x.com", "c@x.com"]
+    assert sf.grab_emails_by_language(data_rows, column_map, "EN") == ["b@x.com"]
+    assert sf.grab_emails_by_country(data_rows, column_map, "DZ") == ["a@x.com", "c@x.com"]
+    assert sf.grab_emails_by_source(data_rows, column_map, "web") == []   # no source column
+    assert sf.grab_emails_by_job_titles(data_rows, column_map, "ENGINEER") == ["a@x.com", "c@x.com"]
+# --------------------------------------------------------------------------
+# Grab email by country and category : 
+# --------------------------------------------------------------------------
+CC_MAP = {0 : "email" , 1 : "country" , 2 : "category"}
+
+
+CC_ROWS = [
+    ["a@x.com", "DZ", "vip"],           # both match
+    ["b@x.com", "DZ", "lead"],          # country only
+    ["c@x.com", "US", "vip"],           # category only
+    ["  D@x.com ", "  dz ", " VIP "],   # both match, messy cells
+    ["", "DZ", "vip"],                  # no email
+    ["   ", "DZ", "vip"],               # whitespace-only email
+    ["e@x.com", "", "vip"],             # no country
+    ["f@x.com", "DZ", ""],              # no category
+    ["g@x.com", "DZ"],                  # short row (category cell trimmed by Sheets)
+]
+CC_EXPECTED = [("a@x.com", "DZ", "vip"), ("D@x.com", "dz", "VIP")]
+
+
+def test_cc_returns_email_country_category_tuples(sf) : 
+    result = sf.grab_emails_by_category_and_country(
+        CC_ROWS , CC_MAP , country="dz" , category="vip"
+    )
+    assert result == CC_EXPECTED
+
+
+def test_cc_cell_values_are_matched_case_insensitively_and_stripped(sf): 
+    """Row 'D@x.com' has ' VIP ' / '  dz ' in the sheet and still matches."""
+    result = sf.grab_emails_by_category_and_country(
+    CC_ROWS , CC_MAP , country="Dz" , category="Vip")
+    assert ("D@x.com" , "dz" , "VIP") in result
+
+def test_search_value_are_stripped(sf):
+    result = sf.grab_emails_by_category_and_country(
+        CC_ROWS , CC_MAP , country=" Dz " , category=" Vip  "
+    )
+    assert result == CC_EXPECTED
+
+
+def test_cc_both_criteria_must_match(sf) : 
+    f = sf.grab_emails_by_category_and_country
+    assert f(CC_ROWS , CC_MAP , country="dz" , category="lead") == [("b@x.com" , "DZ" , "lead")]
+    assert f(CC_ROWS , CC_MAP , country="us" , category="vip") == [(
+        "c@x.com" , "US" , "vip"
+    )]
+    assert f(CC_ROWS , CC_MAP , country="us" , category="lead") == []
+
+
+def test_cc_returned_email_is_stripped_but_keeps_its_case(sf):
+    result = sf.grab_emails_by_category_and_country(
+        [["  Ann@X.com \n", "DZ", "vip"]], CC_MAP, country="dz", category="vip"
+    )
+    assert result == [("Ann@X.com", "DZ", "vip")]
+
+
+def test_cc_preserve_row_order(sf) : 
+    rows = [["z@x.com" , "dz" , "vip"] , ["a@x.com" , "dz" , "vip"],["m@x.com","dz","vip"]]
+    result = sf.grab_emails_by_category_and_country(
+        rows , CC_MAP , country="dz" , category="vip"
+    )
+    assert [r[0] for r in result] == ["z@x.com" , "a@x.com" , "m@x.com"]
+
+
+def test_cc_non_string_cells_do_not_crash(sf):
+    result = sf.grab_emails_by_category_and_country(
+        [["a@x.com", 213, 7]], CC_MAP, country="213", category="7"
+    )
+    assert result == [("a@x.com", "213", "7")]
+
+
+
+def test_cc_respects_non_default_colum_position(sf) : 
+    column_map = {0 : "category" , 1 : "email" , 2 : "country"}
+    rows = [["vip" , "a@x.com" , "DZ"],["lead" , "b@x.com" , "DZ"]]
+    result = sf.grab_emails_by_category_and_country(
+        rows , column_map , country="dz" , category="vip"
+    )
+    assert result == [("a@x.com","DZ","vip")]
+
+
+def test_cc_no_match_and_no_rows_return_empty_list(sf):
+    f = sf.grab_emails_by_category_and_country
+    assert f(CC_ROWS, CC_MAP, country="fr", category="none") == []
+    assert f([], CC_MAP, country="dz", category="vip") == []
+
+
+def test_cc_positional_order_is_country_then_category(sf):
+    """Checks that country and category are passed by name."""
+    result = sf.grab_emails_by_category_and_country(
+        CC_ROWS,
+        CC_MAP,
+        country="dz",
+        category="vip"
+    )
+    assert result == CC_EXPECTED
+    assert sf.grab_emails_by_category_and_country(
+        CC_ROWS,
+        CC_MAP,
+        country="vip",
+        category="dz"
+    ) == []

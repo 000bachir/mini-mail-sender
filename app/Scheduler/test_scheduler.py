@@ -9,7 +9,7 @@ import datetime
 from datetime import time
 
 # import your functions (assuming they’re in scheduler.py)
-from app.scheduler.scheduler import EmailScheduler
+from app.Scheduler.scheduler import EmailScheduler
 
 # ---- Fixtures and Mocks ----
 from unittest.mock import patch
@@ -126,7 +126,7 @@ class TestCheckingBusinessHours:
 
 
 class TestAddRandomDelayAfterInit:
-    @patch("app.scheduler.scheduler.EmailScheduler.get_current_time")
+    @patch("app.Scheduler.scheduler.EmailScheduler.get_current_time")
     def test_morning_delay(self, mock_time):
         scheduler = EmailScheduler(enable_loggin=False)
         mock_time.return_value = datetime.datetime(2025, 1, 8, 10, 0)
@@ -134,7 +134,7 @@ class TestAddRandomDelayAfterInit:
         assert isinstance(delay, timedelta)
         assert delay.total_seconds() > 0
 
-    @patch("app.scheduler.scheduler.EmailScheduler.get_current_time")
+    @patch("app.Scheduler.scheduler.EmailScheduler.get_current_time")
     def test_evening_delay(self, mock_time):
         scheduler = EmailScheduler(enable_loggin=False)
         mock_time.return_value = datetime.datetime(2025, 1, 8, 15, 0)  # 3 PM
@@ -142,7 +142,7 @@ class TestAddRandomDelayAfterInit:
         assert isinstance(delay, timedelta)
         assert delay.total_seconds() > 0
 
-    @patch("app.scheduler.scheduler.EmailScheduler.get_current_time")
+    @patch("app.Scheduler.scheduler.EmailScheduler.get_current_time")
     def test_noon_delay(self, mock_time):
         scheduler = EmailScheduler(enable_loggin=False)
         mock_time.return_value = datetime.datetime(2025, 1, 8, 12, 0)  # 12 PM
@@ -194,12 +194,12 @@ class TestLogging:
     """Test logging functionality"""
 
     def test_logging_enabled(self):
-        with patch("app.scheduler.scheduler.logging.basicConfig") as mock_config:
+        with patch("app.Scheduler.scheduler.logging.basicConfig") as mock_config:
             scheduler = EmailScheduler(enable_loggin=True)
             mock_config.assert_called_once()
 
     def test_logging_disabled(self):
-        with patch("app.scheduler.scheduler") as mock_config:
+        with patch("app.Scheduler.scheduler") as mock_config:
             scheduler = EmailScheduler(enable_loggin=False)
             mock_config.assert_not_called()
             assert scheduler.logger.level == logging.CRITICAL + 1
