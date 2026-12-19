@@ -1,4 +1,5 @@
 import logging
+from typing import Counter
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -366,7 +367,7 @@ def test_missing_filter_column_warning_names_the_right_column(sf_logging, caplog
 # --------------------------------------------------------------------------
 # End-to-end (mocked API): header row -> normalize -> filter
 # --------------------------------------------------------------------------
-def test_pipeline_header_row_to_filtered_emails(sf):
+def test_pipeline_header_row_to_filtered_emails_first(sf):
     sheet_rows = [
         ["Email", "Full_Name", "Category", "Language", "Country", "Job Title"],
         ["a@x.com", "Ann", "vip", "fr", "DZ", "Engineer"],
@@ -484,3 +485,71 @@ def test_cc_positional_order_is_country_then_category(sf):
         country="vip",
         category="dz"
     ) == []
+
+
+
+
+@pytest.mark.parametrize(
+    "column_map , missing_word" , 
+    [
+        ({
+            1 : "country" , 2 : "category"
+        } , "email"),
+        ({0 : "email" , 2 : "category"}, "country"),
+        ({0 : "email" , 1 : "country"} , "category"),
+    ],
+)
+
+def test_cc_missing_column_return_empty_list_and_names_it(sf_logging , caplog , column_map , missing_word) : 
+    with caplog.at_level(logging.WARNING , logger=MODULE) : 
+        result = sf_logging.grab_emails_by_category_and_country(
+            CC_ROWS , column_map , country="dz" , category="vip"
+        )
+    assert result == []
+    assert f"{missing_word} column not found" in caplog.text.lower()
+
+def test_cc_does_not_print(sf , capsys) : 
+    sf.grab_emails_by_category_and_country(CC_ROWS , CC_MAP , country="dz" , category="vip")  
+    assert capsys.readouterr().out == ""
+
+def test_cc_logs_one_summary_line_not_one_per_match(sf_logging, caplog):
+    with caplog.at_level(logging.INFO, logger=MODULE):
+        sf_logging.grab_emails_by_category_and_country(
+            CC_ROWS, CC_MAP, country="dz", category="vip"
+        )
+    found_lines = [r for r in caplog.records if "Found" in r.getMessage()]
+    assert len(found_lines) == 1
+    assert "2" in found_lines[0].getMessage()
+
+
+# --------------------------------------------------------------------------
+# End-to-end (mocked API): header row -> normalize -> filter
+# --------------------------------------------------------------------------
+def test_pipeline_header_row_to_filtered_emails_second(sf):
+    sheet_rows = [
+        ["Email", "Full_Name", "Category", "Language", "Country", "Job Title"],
+        ["a@x.com", "Ann", "vip", "fr", "DZ", "Engineer"],
+        ["b@x.com", "Bob", "lead", "en"],         # trailing Country + Job_Title cells trimmed
+        ["c@x.com", "Cy", "VIP", "ar", "dz", "engineer"],
+    ]
+    column_map = sf.normalize_headers(sheet_rows[0])
+    data_rows = sheet_rows[1:]                     # header must be excluded
+
+    assert sf.listing_emails(data_rows, column_map) == ["a@x.com", "b@x.com", "c@x.com"]
+    assert sf.grab_emails_by_category(data_rows, column_map, "vip") == ["a@x.com", "c@x.com"]
+    assert sf.grab_emails_by_language(data_rows, column_map, "EN") == ["b@x.com"]
+    assert sf.grab_emails_by_country(data_rows, column_map, "DZ") == ["a@x.com", "c@x.com"]
+    assert sf.grab_emails_by_source(data_rows, column_map, "web") == []   # no source column
+    assert sf.grab_emails_by_job_titles(data_rows, column_map, "ENGINEER") == ["a@x.com", "c@x.com"]
+    assert sf.grab_emails_by_category_and_country(
+        data_rows, column_map, country="DZ", category="vip"
+    ) == [("a@x.com", "DZ", "vip"), ("c@x.com", "dz", "VIP")]
+
+
+
+
+
+
+
+
+
